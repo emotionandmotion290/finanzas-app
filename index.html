@@ -27,6 +27,29 @@ async function go(auto){
 function act(){const t='Actualiza Finanzas';const m=document.getElementById('msg');
  if(navigator.clipboard)navigator.clipboard.writeText(t);
  if(m)m.textContent='Copiado: "'+t+'". Pégalo en el chat Finanzas personales y te mando la versión nueva.'}
+function fmt(x,d){d=d||0;let s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0?'-':'')+s.join(',')}
+function sg(x,d){return (x>=0?'+':'')+fmt(x,d)}
+async function q(o){const r=await fetch(o.url);let v=await r.json();for(const k of o.ruta)v=v[k];v=parseFloat(v);if(!(v>0))throw 0;return v}
+async function refrescar(){
+ const $=id=>document.getElementById(id),m=$('msgp'),b=$('bt');
+ try{
+  b.disabled=true; m.textContent='Buscando precios…';
+  const H=JSON.parse($('hold').textContent);
+  let p=H.p,fx=H.fx,ok=[];
+  try{p=await q(H.q1);ok.push(H.q1.nombre)}catch(e){}
+  try{fx=await q(H.q2);ok.push(H.q2.nombre)}catch(e){}
+  if(!ok.length){m.textContent='No he podido conectar con los precios. Inténtalo otra vez en un momento.';return}
+  document.querySelectorAll('tr[data-a]').forEach(tr=>{const a=tr.dataset.a=='a',u=a?H.ua:H.ub,c=a?H.ca:H.cb,v=u*p,g=v-c,t=tr.cells[2];
+   tr.cells[1].textContent=fmt(v)+' €';t.className=g>=0?'up':'dn';t.innerHTML=sg(g)+' €<small>'+sg(g/c*100,1)+'%</small>'});
+  document.querySelectorAll('[data-usd]').forEach(e=>{e.firstChild.nodeValue=fmt(parseFloat(e.dataset.usd)/fx)+' €'});
+  document.querySelectorAll('[data-gusd]').forEach(e=>{const g=parseFloat(e.dataset.gusd)/fx;e.className=g>=0?'up':'dn';e.firstChild.nodeValue=sg(g)+' €'});
+  const inv=H.ut*p+H.xu/fx+H.tr,liq=H.eur_cash+H.usd_cash/fx,cob=H.usd_cob/fx,neto=inv+liq+cob-H.deu,dl=neto-H.base_neto;
+  $('neto').textContent=fmt(neto)+' €';$('inv').textContent=fmt(inv)+' €';$('liq').textContent=fmt(liq)+' €';$('cob').textContent=fmt(cob)+' €';
+  $('resumen').innerHTML='<div class='+(dl>=0?'up':'dn')+'>'+sg(dl)+' € ('+(dl>=0?'+':'')+(dl/H.base_neto*100).toFixed(1)+'%) desde '+H.base_fecha+'</div>';
+  const n=new Date();
+  m.textContent='Actualizado a las '+n.getHours()+':'+String(n.getMinutes()).padStart(2,'0')+': '+ok.join(' y ')+' al momento ('+H.q1.nombre+' '+fmt(p)+' €, dólar '+fx.toFixed(4).replace('.',',')+'). Lo demás sigue en el último cierre guardado ('+H.cierre+').';
+ }catch(e){m.textContent='No he podido actualizar: '+e.message}
+ finally{b.disabled=false}}
 document.getElementById('k').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 const s=localStorage.getItem('fk'); if(s)go(s);
 </script></body></html>
