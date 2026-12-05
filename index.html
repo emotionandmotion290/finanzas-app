@@ -22,7 +22,7 @@ async function go(auto){
  if(!pass)return;
  try{const r=await fetch('datos.enc?'+Date.now()); const d=await r.json(); const html=await dec(pass,d);
   if(!auto&&document.getElementById('rem').checked)localStorage.setItem('fk',pass);
-  document.getElementById('lock').hidden=true; const a=document.getElementById('app'); a.innerHTML=html; a.hidden=false;
+  document.getElementById('lock').hidden=true; const a=document.getElementById('app'); a.innerHTML=html; a.hidden=false; try{pintaGP()}catch(e){}
  }catch(x){e.textContent='No se pudo abrir: clave incorrecta o sin datos.'; if(auto)localStorage.removeItem('fk')}}
 function act(){const t='Actualiza Finanzas';const m=document.getElementById('msg');
  if(navigator.clipboard)navigator.clipboard.writeText(t);
@@ -44,6 +44,7 @@ async function refrescar(){
   document.querySelectorAll('[data-usd]').forEach(e=>{e.firstChild.nodeValue=fmt(parseFloat(e.dataset.usd)/fx)+' €'});
   document.querySelectorAll('[data-gusd]').forEach(e=>{const g=parseFloat(e.dataset.gusd)/fx;e.className=g>=0?'up':'dn';e.firstChild.nodeValue=sg(g)+' €'});
   window.LIVE={p:p,fx:fx};
+  pintaGP();
   const inv=H.ut*p+H.xu/fx+H.tr,liq=H.eur_cash+H.usd_cash/fx,cob=H.usd_cob/fx,neto=inv+liq+cob-H.deu,dl=neto-H.base_neto;
   $('neto').textContent=fmt(neto)+' €';$('inv').textContent=fmt(inv)+' €';$('liq').textContent=fmt(liq)+' €';$('cob').textContent=fmt(cob)+' €';
   $('resumen').innerHTML='<div class='+(dl>=0?'up':'dn')+'>'+sg(dl)+' € ('+(dl>=0?'+':'')+(dl/H.base_neto*100).toFixed(1)+'%) desde '+H.base_fecha+'</div>';
@@ -62,15 +63,30 @@ function grafica(s,cl){
  return '<svg viewBox="0 0 '+W+' '+Hh+'" width="100%"><polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="2"/><circle cx="'+xs[xs.length-1].toFixed(1)+'" cy="'+ys[ys.length-1].toFixed(1)+'" r="3.5" fill="'+col+'"/>'
   +tx(20,Hh-4,fd(s[0][0]),'start')+tx(W-20,Hh-4,fd(s[s.length-1][0]),'end')+tx(20,10,'máx '+fmt(hi),'start')+tx(W-20,10,'mín '+fmt(lo),'end')+'</svg>'}
 function cambio(s,dias){const u=s[s.length-1];let b=s[0];for(const a of s){if((new Date(u[0])-new Date(a[0]))/864e5<=dias){b=a;break}}const d=u[1]-b[1];return '<span class='+(d>=0?'up':'dn')+'>'+sg(d)+' € ('+sg(d/b[1]*100,1)+'%)</span>'}
+function vEur(x,L){if(x.k=='p')return x.u*L.p;if(x.k=='x')return (x.v0+x.u*(x.pr-x.p0))/L.fx;return x.m=='USD'?x.u*x.pr/L.fx:x.u*x.pr}
+function gpAsset(x,L){const usd=x.m=='USD',v=vEur(x,L),c=x.ce!==undefined?x.ce:(usd?x.c/L.fx:x.c),base=(x.ye||0)+(x.f26||0);return {v:v,c:c,gt:v-c,ga:v-base+(x.dv||0),base:base}}
+function pintaGP(){
+ const H=HH(),L=window.LIVE||{p:H.p,fx:H.fx},m=window.GPMODE||'tot';let T=0,C=0,A=0,B=0,eg=0,ec=0,ea=0,eb=0;
+ for(const k in H.det){const x=H.det[k],r=gpAsset(x,L);T+=r.gt;C+=r.c;A+=r.ga;B+=r.base;
+  if(x.k=='x'){eg+=r.gt;ec+=r.c;ea+=r.ga;eb+=r.base}
+  const tr=document.querySelector('tr[data-d='+k+']');
+  if(tr){const g=m=='tot'?r.gt:r.ga,b=m=='tot'?r.c:r.base,t=tr.cells[2];t.className=g>=0?'up':'dn';t.innerHTML=sg(g)+' €<small>'+(b>0?sg(g/b*100,1)+'%':'')+(m=='tot'?'':' · 2026')+'</small>'}}
+ const et=document.querySelector('tr[data-t]');
+ if(et){const g=m=='tot'?eg:ea,b=m=='tot'?ec:eb,t=et.cells[2];t.className=g>=0?'up':'dn';t.innerHTML=sg(g)+' €<small>'+sg(g/b*100,1)+'% · las 3 posiciones'+(m=='tot'?'':' · 2026')+'</small>'}
+ const s=document.getElementById('gpsum');
+ if(s)s.innerHTML='Ganancia o pérdida de las inversiones: <b class='+(T>=0?'up':'dn')+'>total '+sg(T)+' € ('+sg(T/C*100,1)+'%)</b> · <b class='+(A>=0?'up':'dn')+'>2026 '+sg(A)+' € ('+sg(A/B*100,1)+'%)</b>';
+ const b2=document.getElementById('gpbtn');if(b2)b2.textContent=m=='tot'?'Ver ganancias de 2026':'Ver ganancias totales'}
+function modoGP(){window.GPMODE=(window.GPMODE=='anual')?'tot':'anual';pintaGP()}
 function detalleFila(tr){
  const H=HH(),L=window.LIVE||{p:H.p,fx:H.fx},x=H.det[tr.dataset.d];if(!x)return '';
- const usd=x.m=='USD',v=x.k=='p'?x.u*L.p:(usd?x.u*x.pr/L.fx:x.u*x.pr),c=x.ce!==undefined?x.ce:(usd?x.c/L.fx:x.c),g=v-c;
+ const usd=x.m=='USD',v=vEur(x,L),c=x.ce!==undefined?x.ce:(usd?x.c/L.fx:x.c),g=v-c;
  const kv=(a,b)=>'<div class=kv><span class=gray>'+a+'</span><b>'+b+'</b></div>';
  const s=x.s.slice();s[s.length-1]=[s[s.length-1][0],v];
  let h='<b>'+x.n+'</b>'+kv('Unidades',String(x.u).replace('.',','))
   +(x.k=='p'?kv('Precio',fmt(L.p)+' €'):kv('Precio',fmt(x.pr,2).replace(/,00$/,'')+(usd?' $':' €')+(usd?' · '+fmt(x.pr/L.fx,2)+' €':'')))
   +kv('Valor',fmt(v)+' €')+kv('Coste',fmt(c)+' €'+(usd&&x.ce===undefined?' ('+fmt(x.c)+' $)':''))
   +kv('Ganancia o pérdida','<span class='+(g>=0?'up':'dn')+'>'+sg(g)+' € ('+sg(g/c*100,1)+'%)</span>')
+  +(()=>{const r=gpAsset(x,L);return kv('En 2026 (desde 31 dic)','<span class='+(r.ga>=0?'up':'dn')+'>'+sg(r.ga)+' € ('+sg(r.ga/r.base*100,1)+'%)</span>')})()
   +'<div class=gray style="margin:8px 0 2px">Valor en euros, últimos 30 días</div>'+grafica(s,g>=0?'#5fd68a':'#ff7b7b')
   +kv('Últimos 7 días',cambio(s,7))+kv('Últimos 30 días',cambio(s,31))
   +'<div class=gray style="margin-top:6px">Gráfico con las unidades que tienes hoy y el precio de cada día; no es tu historial de compras. El coste sale de tus capturas.</div>';
