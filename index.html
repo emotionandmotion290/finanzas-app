@@ -6,7 +6,7 @@ body{font-family:-apple-system,Segoe UI,sans-serif;background:#0f1420;color:#e8e
 button{background:#3b6cff;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px;width:100%;margin:12px 0}
 .gray{color:#8a96ad;font-size:13px} label{font-size:13px;color:#8a96ad}
 </style></head><body>
-<div id=lock><h1>Finanzas</h1><input id=k type=password placeholder="Clave" autocomplete=off>
+<div id=lock><h1>Finanzas</h1><input id=k type=password placeholder="Clave" autocomplete=off autocapitalize=off autocorrect=off spellcheck=false>
 <label><input type=checkbox id=rem style="width:auto"> Recordar la clave en este móvil</label>
 <button onclick="go()">Abrir</button><div class=gray id=err></div></div><div id=app hidden></div>
 <script>
@@ -20,8 +20,11 @@ async function dec(pass,d){
 async function go(auto){
  const pass=auto||document.getElementById('k').value.trim(); const e=document.getElementById('err'); e.textContent='';
  if(!pass)return;
- try{const r=await fetch('datos.enc?'+Date.now()); const d=await r.json(); const html=await dec(pass,d);
-  if(!auto&&document.getElementById('rem').checked)localStorage.setItem('fk',pass);
+ try{const r=await fetch('datos.enc?'+Date.now()); const d=await r.json(); let html,okp=pass;
+  const cands=[pass,pass.toLowerCase(),pass.toLowerCase().replace(/[^a-z0-9-]/g,'')];
+  for(const c of [...new Set(cands)]){try{html=await dec(c,d);okp=c;break}catch(x){}}
+  if(html===undefined)throw 0;
+  if(!auto&&document.getElementById('rem').checked)localStorage.setItem('fk',okp);
   document.getElementById('lock').hidden=true; const a=document.getElementById('app'); a.innerHTML=html; a.hidden=false; try{pintaGP()}catch(e){}
  }catch(x){e.textContent='No se pudo abrir: clave incorrecta o sin datos.'; if(auto)localStorage.removeItem('fk')}}
 function act(){const t='Actualiza Finanzas';const m=document.getElementById('msg');
