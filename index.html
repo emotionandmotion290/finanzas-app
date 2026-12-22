@@ -102,6 +102,8 @@ function detalleSeccion(k){
  if(k=='deudas')h+=tabla('deudas','Deudas: historial');
  return h+'<div class=gray style="margin-top:8px">'+(H.sec[k]||[]).map(t=>'· '+t).join('<br>')+'</div>'}
 document.getElementById('app').addEventListener('click',e=>{
+ const tb=e.target.closest('[data-tab]');
+ if(tb){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===tb));document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==tb.dataset.tab);return}
  const tr=e.target.closest('tr[data-d]');
  if(tr){const n=tr.nextElementSibling;if(n&&n.classList.contains('det')){n.remove();return}
   tr.insertAdjacentHTML('afterend','<tr class=det><td colspan=3>'+detalleFila(tr)+'</td></tr>');return}
