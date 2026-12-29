@@ -48,7 +48,7 @@ async function refrescar(){
   document.querySelectorAll('[data-gusd]').forEach(e=>{const g=parseFloat(e.dataset.gusd)/fx;e.className=g>=0?'up':'dn';e.firstChild.nodeValue=sg(g)+' €'});
   window.LIVE={p:p,fx:fx};
   pintaGP();
-  const inv=H.ut*p+H.xu/fx+H.tr,liq=H.eur_cash+H.usd_cash/fx,cob=H.usd_cob/fx,neto=inv+liq+cob-H.deu,dl=neto-H.base_neto;
+  const inv=H.ut*p+H.xu/fx+H.tr+(H.cv||0),liq=H.eur_cash+H.usd_cash/fx,cob=H.usd_cob/fx,neto=inv+liq+cob-H.deu,dl=neto-H.base_neto;
   $('neto').textContent=fmt(neto)+' €';$('inv').textContent=fmt(inv)+' €';$('liq').textContent=fmt(liq)+' €';$('cob').textContent=fmt(cob)+' €';
   $('resumen').innerHTML='<div class='+(dl>=0?'up':'dn')+'>'+sg(dl)+' € ('+(dl>=0?'+':'')+(dl/H.base_neto*100).toFixed(1)+'%) desde '+H.base_fecha+'</div>';
   const n=new Date();
